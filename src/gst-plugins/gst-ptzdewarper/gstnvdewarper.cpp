@@ -57,12 +57,12 @@ GST_DEBUG_CATEGORY_STATIC (gst_nvdewarper_debug);
 #define MAX_BUFFERS 4
 
 #ifndef PACKAGE
-#define PACKAGE "nvdewarper"
+#define PACKAGE "ptzdewarper"
 #endif
 
-#define PACKAGE_DESCRIPTION "Gstreamer plugin to dewarp 360d surfaces"
+#define PACKAGE_DESCRIPTION "Gstreamer plugin to dewarp 360d surfaces with PTZ controls"
 #define PACKAGE_LICENSE "Proprietary"
-#define PACKAGE_NAME "GStreamer nVidia Dewarper Plugin"
+#define PACKAGE_NAME "GStreamer PTZ Dewarper Plugin"
 #define PACKAGE_URL "http://nvidia.com/"
 
 
@@ -1279,9 +1279,9 @@ gst_nvdewarper_class_init (GstnvdewarperClass * klass)
   PROP_INTERPOLATION_METHOD_INSTALL(gobject_class);
 
   gst_element_class_set_details_simple (gstelement_class,
-      "nvdewarper",
-      "nvdewarper",
-      "Gstreamer NVDEWARPER Element",
+      "ptzdewarper",
+      "ptzdewarper",
+      "Gstreamer PTZ DEWARPER Element (modified NVDEWARPER)",
       "NVIDIA Corporation. Post on Deepstream for Tesla forum for any queries "
       "@ https://devtalk.nvidia.com/default/board/209/");
 
@@ -1579,14 +1579,14 @@ nvdewarper_init (GstPlugin * nvdewarper)
    *
    * exchange the string 'Template nvdewarper' with your description
    */
-  GST_DEBUG_CATEGORY_INIT (gst_nvdewarper_debug, "nvdewarper", 0, "nvdewarper");
+  GST_DEBUG_CATEGORY_INIT (gst_nvdewarper_debug, "ptzdewarper", 0, "ptzdewarper");
 
-  return gst_element_register (nvdewarper, "nvdewarper", GST_RANK_NONE,
+  return gst_element_register (nvdewarper, "ptzdewarper", GST_RANK_NONE,
       GST_TYPE_NVDEWARPER);
 }
 
 GST_PLUGIN_DEFINE (GST_VERSION_MAJOR,
     GST_VERSION_MINOR,
-    nvdsgst_dewarper,
+    nvdsgst_ptzdewarper,
     PACKAGE_DESCRIPTION,
     nvdewarper_init, "9.1", PACKAGE_LICENSE, PACKAGE_NAME, PACKAGE_URL)

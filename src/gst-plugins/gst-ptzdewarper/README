@@ -16,6 +16,11 @@
 Refer to the DeepStream SDK documentation for a description of the "nvdewarper"
 plugin.
 
+This directory contains a modified version of ../gst-nvdewarper (DeepStream
+Version 9.1.0), that was extended with the support to adjust yaw, pitch, roll,
+top-angle, bottom-angle and dst-focal-length during runtime.
+Both versions can be used at the same time.
+
 --------------------------------------------------------------------------------
 Pre-requisites:
 - GStreamer-1.0 Development package

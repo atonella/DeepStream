@@ -21,7 +21,7 @@ TARGET_DEVICE = $(shell gcc -dumpmachine | cut -f1 -d -)
 CXX:= g++
 SRCS:= gstnvdewarper.cpp nvdewarper.cpp nvdewarper_property_parser.cpp
 INCS:= $(wildcard *.h)
-LIB:=libnvdsgst_dewarper.so
+LIB:=libnvdsgst_ptzdewarper.so
 
 NVDS_VERSION:=9.1
 
