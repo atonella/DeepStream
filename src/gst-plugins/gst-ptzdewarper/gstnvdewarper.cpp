@@ -204,7 +204,7 @@ static GstStaticPadTemplate src_factory = GST_STATIC_PAD_TEMPLATE ("src",
             "{ " "RGBA }")));
 
 #define gst_nvdewarper_parent_class parent_class
-G_DEFINE_TYPE (Gstnvdewarper, gst_nvdewarper, GST_TYPE_BASE_TRANSFORM);
+G_DEFINE_TYPE (GstPtzDewarper, gst_nvdewarper, GST_TYPE_BASE_TRANSFORM);
 
 static void gst_nvdewarper_set_property (GObject * object, guint prop_id,
     const GValue * value, GParamSpec * pspec);
