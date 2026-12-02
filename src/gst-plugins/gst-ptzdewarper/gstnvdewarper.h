@@ -67,6 +67,10 @@ G_BEGIN_DECLS
 
 typedef struct _Gstnvdewarper      Gstnvdewarper;
 typedef struct _GstnvdewarperClass GstnvdewarperClass;
+// Allow nvdewarper and ptzdewarper to coexist. Fixes this:
+// sys:1: Warning: cannot register existing type 'Gstnvdewarper'
+typedef Gstnvdewarper GstPtzDewarper;
+typedef _GstnvdewarperClass GstPtzDewarperClass;
 /** @} */
 
 /**
