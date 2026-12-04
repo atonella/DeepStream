@@ -746,7 +746,8 @@ gst_nvdewarper_set_caps (GstBaseTransform * trans, GstCaps * incaps,
   }
   gst_caps_features_free (ift);
 
-  if (nvdewarper->num_batch_buffers > MAX_DEWARPED_VIEWS) {
+  if (!nvdewarper->tile_output &&
+      nvdewarper->num_batch_buffers > MAX_DEWARPED_VIEWS) {
     GST_WARNING_OBJECT (nvdewarper, "num-batch-buffers=%u: the dewarper "
         "surface meta only describes the first %d surfaces (e.g. relevant for "
         "nvstreammux)", nvdewarper->num_batch_buffers, MAX_DEWARPED_VIEWS);
@@ -765,7 +766,9 @@ gst_nvdewarper_set_caps (GstBaseTransform * trans, GstCaps * incaps,
     gst_structure_set (config,
         "memtype", G_TYPE_UINT, nvdewarper->cuda_mem_type,
         "gpu-id", G_TYPE_UINT, nvdewarper->gpu_id,
-        "batch-size", G_TYPE_UINT, nvdewarper->num_batch_buffers, NULL);
+        // When tiling, all surfaces are placed into a single output surface
+        "batch-size", G_TYPE_UINT,
+        nvdewarper->tile_output ? 1 : nvdewarper->num_batch_buffers, NULL);
 
     /* set config for the created buffer pool */
     if (!gst_buffer_pool_set_config (nvdewarper->pool, config)) {
@@ -820,6 +823,16 @@ gst_nvdewarper_generate_output (Gstnvdewarper * nvdewarper,
 
   out_surface->numFilled = 0;
 
+  // Tile grid used if all surfaces are placed into a single output surface
+  guint num_surfaces = MIN (MIN ((guint) nvdewarper->priv->vecDewarpSurface.size (),
+          nvdewarper->num_batch_buffers), (guint) MAX_DEWARPED_SURFACES);
+  guint tile_cols = 1, tile_rows = 1;
+  if (nvdewarper->tile_output && num_surfaces > 0) {
+    tile_cols = (nvdewarper->tile_columns == 0) ? num_surfaces :
+        MIN (nvdewarper->tile_columns, num_surfaces);
+    tile_rows = (num_surfaces + tile_cols - 1) / tile_cols;
+  }
+
   for (it = nvdewarper->priv->vecDewarpSurface.begin ();
       it != nvdewarper->priv->vecDewarpSurface.end (); it++) {
     if (i == nvdewarper->num_batch_buffers || i == MAX_DEWARPED_SURFACES)
@@ -864,10 +877,21 @@ gst_nvdewarper_generate_output (Gstnvdewarper * nvdewarper,
       in_surf.surfaceList[i].dataPtr = src;
       in_surf.surfaceList[i].layout = NVBUF_LAYOUT_PITCH;
 
-      xscale = ((gfloat) out_surface->surfaceList[i].planeParams.width[0]) / inSrcSize.width;
-      dstRect[i].top  = 0;
-      dstRect[i].left = 0;
-      dstRect[i].width  = out_surface->surfaceList[i].planeParams.width[0];
+      guint dst_left = 0, dst_top = 0, dst_width, dst_height;
+      if (nvdewarper->tile_output) {
+        dst_width = out_surface->surfaceList[0].planeParams.width[0] / tile_cols;
+        dst_height = out_surface->surfaceList[0].planeParams.height[0] / tile_rows;
+        dst_left = (i % tile_cols) * dst_width;
+        dst_top = (i / tile_cols) * dst_height;
+      } else {
+        dst_width = out_surface->surfaceList[i].planeParams.width[0];
+        dst_height = out_surface->surfaceList[i].planeParams.height[0];
+      }
+
+      xscale = ((gfloat) dst_width) / inSrcSize.width;
+      dstRect[i].top  = dst_top;
+      dstRect[i].left = dst_left;
+      dstRect[i].width  = dst_width;
       dstRect[i].height = (inSrcSize.height * xscale + 0.5);
       srcRect[i].top = 0;
       srcRect[i].left = 0;
@@ -878,10 +902,9 @@ gst_nvdewarper_generate_output (Gstnvdewarper * nvdewarper,
       // provided scale factor exceeds beyond dst image,
       // calculate the corresponding limit in src
       // to maintain aspect ratio and thus cropping the image
-      if (inSrcSize.height*xscale >
-                out_surface->surfaceList[i].planeParams.height[0])
+      if (inSrcSize.height*xscale > dst_height)
       {
-          dstRect[i].height =  out_surface->surfaceList[i].planeParams.height[0];
+          dstRect[i].height = dst_height;
           srcRect[i].height = (dstRect[i].height/xscale + 0.5);
       }
 
@@ -918,11 +941,37 @@ gst_nvdewarper_generate_output (Gstnvdewarper * nvdewarper,
     return cudaErrorInvalidSurface;
   }
 
-  tx_err = NvBufSurfTransform (&in_surf, out_surface, &transform_params);
+  if (nvdewarper->tile_output) {
+    // Clear grid cells that are not (fully) covered by a surface
+    if (NvBufSurfaceMemSet (out_surface, 0, -1, 0) != 0)
+      GST_WARNING_OBJECT (nvdewarper, "Clearing the tiled output surface failed");
+    out_surface->numFilled = 1;
+
+    // Scale every surface into its tile of the single output surface
+    for (guint j = 0; j < i; j++) {
+      NvBufSurface tile_surf = in_surf;
+      tile_surf.surfaceList = &surfaceList[j];
+      tile_surf.numFilled = 1;
+      tile_surf.batchSize = 1;
+      transform_params.src_rect = &srcRect[j];
+      transform_params.dst_rect = &dstRect[j];
+      tx_err = NvBufSurfTransform (&tile_surf, out_surface, &transform_params);
+      if (tx_err != NvBufSurfTransformError_Success)
+        break;
+    }
+  } else {
+    tx_err = NvBufSurfTransform (&in_surf, out_surface, &transform_params);
+  }
   if (tx_err != NvBufSurfTransformError_Success){
     g_print("%s: %d NvBufSurfTransform failed\n", __func__, __LINE__);
     g_free(surface_meta);
     return cudaErrorInvalidSurface;
+  }
+
+  if (nvdewarper->tile_output) {
+    // The surface meta describes separate surfaces, which don't exist when tiling
+    g_free(surface_meta);
+    return err;
   }
   out_surface->numFilled = i;
 
@@ -1338,6 +1387,9 @@ gst_nvdewarper_init (Gstnvdewarper * nvdewarper)
 
   nvdewarper->num_spot_views = 0;
   nvdewarper->num_aisle_views = 0;
+
+  nvdewarper->tile_output = FALSE;
+  nvdewarper->tile_columns = 0;
 
   nvdewarper->priv = new NvDewarperPriv;
   g_mutex_init(&nvdewarper->params_lock);

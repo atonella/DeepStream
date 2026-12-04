@@ -198,6 +198,8 @@ struct _Gstnvdewarper
   NvDewarperPriv *priv;                       /**< Pointer to private data structure contaning dewarping parameters for all the output surfaces */
   GMutex params_lock;                         /**< Guards access to priv */
   guint active_surface;                       /**< Index of surface that gets updated during runtime */
+  gboolean tile_output;                       /**< Boolean indicating whether all surfaces are tiled into a single output surface */
+  guint tile_columns;                         /**< Number of columns of the tile grid. 0 places all surfaces in one row */
 };
 
 /** GStreamer boilerplate. */

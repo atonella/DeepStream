@@ -366,6 +366,18 @@ nvdewarper_parse_props (Gstnvdewarper * nvdewarper, GKeyFile * key_file,
       CHECK_INT_VALUE_LIMIT(CONFIG_GROUP_DEWARPER_PROPERTY_NUM_BATCH_BUFFERS,
           nvdewarper->num_batch_buffers, MAX_DEWARPED_SURFACES);
       CHECK_ERROR (error);
+    } else if (!g_strcmp0 (*key, CONFIG_GROUP_DEWARPER_PROPERTY_TILE_OUTPUT)) {
+      nvdewarper->tile_output = g_key_file_get_integer (key_file, group,
+          CONFIG_GROUP_DEWARPER_PROPERTY_TILE_OUTPUT, &error);
+      CHECK_BOOLEAN_VALUE(CONFIG_GROUP_DEWARPER_PROPERTY_TILE_OUTPUT,
+          nvdewarper->tile_output);
+      CHECK_ERROR (error);
+    } else if (!g_strcmp0 (*key, CONFIG_GROUP_DEWARPER_PROPERTY_TILE_COLUMNS)) {
+      nvdewarper->tile_columns = g_key_file_get_integer (key_file, group,
+          CONFIG_GROUP_DEWARPER_PROPERTY_TILE_COLUMNS, &error);
+      CHECK_INT_VALUE_NON_NEGATIVE(CONFIG_GROUP_DEWARPER_PROPERTY_TILE_COLUMNS,
+          nvdewarper->tile_columns);
+      CHECK_ERROR (error);
     } else {
       g_print ("%s: Unknown key '%s' for group [%s]\n", cfg_file_path, *key,
           group);

@@ -43,6 +43,8 @@
 #define CONFIG_GROUP_DEWARPER_PROPERTY_DUMP_FRAMES "dewarp-dump-frames"             /**< Number of dewarped frames to dump */
 #define CONFIG_GROUP_DEWARPER_PROPERTY_AISLE_CALIB_FILE "aisle-calibration-file"    /**< Pathname of the configuration file for aisle view. */
 #define CONFIG_GROUP_DEWARPER_PROPERTY_SPOT_CALIB_FILE "spot-calibration-file"      /**< Pathname of the configuration file for spot view. */
+#define CONFIG_GROUP_DEWARPER_PROPERTY_TILE_OUTPUT "tile-output"                    /**< Tile all surfaces into a single output surface of output-width x output-height */
+#define CONFIG_GROUP_DEWARPER_PROPERTY_TILE_COLUMNS "tile-columns"                  /**< Number of columns of the tile grid. 0 places all surfaces in one row */
 /** @} */
 
 /**
