@@ -77,7 +77,7 @@ inline bool CUDA_CHECK_ERR_(int e, int iLine, const char *szFile) {
 #define DEFAULT_GROUP_THRESHOLD 0
 #define DEFAULT_MIN_BOXES 1
 
-#define MAX_SURFACES 4
+#define MAX_SURFACES 5
 
 gchar *
 get_absolute_file_path (gchar * cfg_file_path, gchar * file_path)
