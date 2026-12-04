@@ -260,53 +260,16 @@ static cudaError Dewarp_Buffer(const Gstnvdewarper *nvdewarper,
  ********************************************************************************/
 
 static cudaError Dewarp(Gstnvdewarper *nvdewarper,
-    NvBufSurface *in_surface, const NvDewarperParams * surfaceParams)
+    const Buffer &src, const NvDewarperParams * surfaceParams)
 {
   nvwarpParams_t warparams;
   cudaError_t cudaErr = cudaSuccess;
-  Buffer src, dst;
-
-  src.ptr = (const unsigned int*)in_surface->surfaceList[0].dataPtr;
-  src.width = in_surface->surfaceList[0].planeParams.width[0];
-  src.height = in_surface->surfaceList[0].planeParams.height[0];
-  src.rowBytes = in_surface->surfaceList[0].planeParams.pitch[0];
+  Buffer dst;
 
   dst.ptr = (const guint*) (surfaceParams->surface);
   dst.width = (surfaceParams->dewarpWidth == 0) ? src.width : surfaceParams->dewarpWidth;
   dst.height = (surfaceParams->dewarpHeight == 0) ? src.height : surfaceParams->dewarpHeight;
   dst.rowBytes = surfaceParams->dewarpPitch;
-
-#if defined(__aarch64__)
-  CUresult status;
-  CUeglFrame eglFrame = {};
-  CUgraphicsResource pResource = NULL;
-  EGLImageKHR eglimage_src = NULL;
-
-  if(in_surface->memType == NVBUF_MEM_SURFACE_ARRAY) {
-    if (in_surface->surfaceList[0].mappedAddr.eglImage == NULL)
-    {
-      NvBufSurfaceMapEglImage (in_surface, 0);
-    }
-    eglimage_src = in_surface->surfaceList[0].mappedAddr.eglImage;
-
-    status = cuGraphicsEGLRegisterImage(&pResource, eglimage_src,
-        CU_GRAPHICS_MAP_RESOURCE_FLAGS_NONE);
-    if (status != CUDA_SUCCESS)
-    {
-      printf("cuGraphicsEGLRegisterImage failed: %d, cuda process stop\n",
-          status);
-      exit (-1);
-    }
-
-    status = cuGraphicsResourceGetMappedEglFrame(&eglFrame, pResource, 0, 0);
-    if (status != CUDA_SUCCESS)
-    {
-      printf("cuGraphicsSubResourceGetMappedArray failed\n");
-    }
-
-    src.ptr = (const unsigned *) eglFrame.frame.pPitch[0];
-  }
-#endif
 
   warparams.type          = NvDsSurfaceType_To_nvwarpType_t[surfaceParams->projection_type];
   warparams.srcWidth      = src.width;
@@ -410,14 +373,6 @@ static cudaError Dewarp(Gstnvdewarper *nvdewarper,
     outfile1.write(reinterpret_cast<gchar*>(nvdewarper->output), size);
     outfile1.close();
   }
-#if defined(__aarch64__)
-  if(in_surface->memType == NVBUF_MEM_SURFACE_ARRAY) {
-    status = cuGraphicsUnregisterResource(pResource);
-    if (status != CUDA_SUCCESS) {
-      printf ("cuGraphicsEGLUnRegisterResource failed: %d \n", status);
-    }
-  }
-#endif
   GST_INFO_OBJECT (nvdewarper,
       " %s Frame=%d Dewarp for Views=%d cudaErr=%d "
       "Stream=%p Completed", __func__, nvdewarper->frame_num, surfaceParams->id,
@@ -432,6 +387,45 @@ cudaError gst_nvdewarper_do_dewarp (Gstnvdewarper *nvdewarper,
   cudaError cudaErr = cudaSuccess;
   std::vector<NvDewarperParams>::iterator it;
   NvDewarperParams * dewarpParams = NULL;
+  Buffer src;
+
+  src.ptr = (const unsigned int*)in_surface->surfaceList[0].dataPtr;
+  src.width = in_surface->surfaceList[0].planeParams.width[0];
+  src.height = in_surface->surfaceList[0].planeParams.height[0];
+  src.rowBytes = in_surface->surfaceList[0].planeParams.pitch[0];
+
+  // Map the input frame once per frame instead of once per surface
+#if defined(__aarch64__)
+  CUresult status;
+  CUeglFrame eglFrame = {};
+  CUgraphicsResource pResource = NULL;
+  EGLImageKHR eglimage_src = NULL;
+
+  if(in_surface->memType == NVBUF_MEM_SURFACE_ARRAY) {
+    if (in_surface->surfaceList[0].mappedAddr.eglImage == NULL)
+    {
+      NvBufSurfaceMapEglImage (in_surface, 0);
+    }
+    eglimage_src = in_surface->surfaceList[0].mappedAddr.eglImage;
+
+    status = cuGraphicsEGLRegisterImage(&pResource, eglimage_src,
+        CU_GRAPHICS_MAP_RESOURCE_FLAGS_NONE);
+    if (status != CUDA_SUCCESS)
+    {
+      printf("cuGraphicsEGLRegisterImage failed: %d, cuda process stop\n",
+          status);
+      exit (-1);
+    }
+
+    status = cuGraphicsResourceGetMappedEglFrame(&eglFrame, pResource, 0, 0);
+    if (status != CUDA_SUCCESS)
+    {
+      printf("cuGraphicsSubResourceGetMappedArray failed\n");
+    }
+
+    src.ptr = (const unsigned *) eglFrame.frame.pPitch[0];
+  }
+#endif
 
   for (it = nvdewarper->priv->vecDewarpSurface.begin();
       it != nvdewarper->priv->vecDewarpSurface.end(); it++)
@@ -447,7 +441,7 @@ cudaError gst_nvdewarper_do_dewarp (Gstnvdewarper *nvdewarper,
           //nvtx_helper_push_pop(strcat(context_name,"Dewarp"));
           
           g_mutex_lock(&nvdewarper->params_lock);
-          cuda_ck(Dewarp(nvdewarper, in_surface, dewarpParams));
+          cuda_ck(Dewarp(nvdewarper, src, dewarpParams));
           g_mutex_unlock(&nvdewarper->params_lock);
 
           // To maintain legacy prints
@@ -477,6 +471,14 @@ cudaError gst_nvdewarper_do_dewarp (Gstnvdewarper *nvdewarper,
     }
   }
   cudaStreamSynchronize(nvdewarper->stream);
+#if defined(__aarch64__)
+  if(in_surface->memType == NVBUF_MEM_SURFACE_ARRAY) {
+    status = cuGraphicsUnregisterResource(pResource);
+    if (status != CUDA_SUCCESS) {
+      printf ("cuGraphicsEGLUnRegisterResource failed: %d \n", status);
+    }
+  }
+#endif
   return cudaErr;
 }
 
