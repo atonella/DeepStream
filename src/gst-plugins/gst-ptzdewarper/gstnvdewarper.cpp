@@ -64,8 +64,7 @@ GST_DEBUG_CATEGORY_STATIC (gst_nvdewarper_debug);
 #define PACKAGE_NAME "GStreamer PTZ Dewarper Plugin"
 #define PACKAGE_URL "http://nvidia.com/"
 
-
-//#define MEASURE_TIME
+#define MEASURE_TIME
 #ifdef MEASURE_TIME
 #include <sys/time.h>
 #include <stdio.h>
