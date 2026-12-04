@@ -54,7 +54,6 @@ GST_DEBUG_CATEGORY_STATIC (gst_nvdewarper_debug);
 #define DEFAULT_GPU_ID   0
 #define DEFAULT_SOURCE_ID   0
 #define DEFAULT_NUM_OUTPUT_BUFFERS  4
-#define MAX_BUFFERS 4
 
 #ifndef PACKAGE
 #define PACKAGE "ptzdewarper"
@@ -556,6 +555,12 @@ gst_nvdewarper_allocate_projection_buffers (Gstnvdewarper * nvdewarper)
     GST_INFO_OBJECT (nvdewarper, "Allocated Surface %p for W=%d H=%d",
         it->surface, it->dewarpWidth, it->dewarpHeight);
 
+    // The config parser rejects more surfaces, guard the fixed size arrays anyway
+    if (i >= MAX_DEWARPED_SURFACES) {
+      GST_WARNING_OBJECT (nvdewarper, "More than %d surfaces configured",
+          MAX_DEWARPED_SURFACES);
+      continue;
+    }
     nvdewarper->surface_index[i] = it->surface_index;
     nvdewarper->surface_type[i++] = it->projection_type;
     if (it->projection_type == NVDS_META_SURFACE_FISH_PUSHBROOM) {
@@ -601,8 +606,8 @@ gst_nvdewarper_csv_init (Gstnvdewarper * nvdewarper)
 
   g_assert ((nvdewarper->num_spot_views + nvdewarper->num_aisle_views) <=
       nvdewarper->num_batch_buffers);
-  g_assert (nvdewarper->num_spot_views <= MAX_DEWARPED_VIEWS);
-  g_assert (nvdewarper->num_aisle_views <= MAX_DEWARPED_VIEWS);
+  g_assert (nvdewarper->num_spot_views <= MAX_DEWARPED_SURFACES);
+  g_assert (nvdewarper->num_aisle_views <= MAX_DEWARPED_SURFACES);
 
   if (nvdewarper->num_spot_views == 0) {
     GST_WARNING_OBJECT (nvdewarper,
@@ -741,6 +746,12 @@ gst_nvdewarper_set_caps (GstBaseTransform * trans, GstCaps * incaps,
   }
   gst_caps_features_free (ift);
 
+  if (nvdewarper->num_batch_buffers > MAX_DEWARPED_VIEWS) {
+    GST_WARNING_OBJECT (nvdewarper, "num-batch-buffers=%u: the dewarper "
+        "surface meta only describes the first %d surfaces (e.g. relevant for "
+        "nvstreammux)", nvdewarper->num_batch_buffers, MAX_DEWARPED_VIEWS);
+  }
+
   // Pool Creation
   {
     nvdewarper->pool = gst_nvds_buffer_pool_new ();
@@ -793,9 +804,9 @@ gst_nvdewarper_generate_output (Gstnvdewarper * nvdewarper,
   guint i = 0;
   cudaError err = cudaSuccess;
   NvBufSurface in_surf = {0};
-  NvBufSurfaceParams surfaceList[MAX_DEWARPED_VIEWS];
-  NvBufSurfTransformRect dstRect[MAX_DEWARPED_VIEWS];
-  NvBufSurfTransformRect srcRect[MAX_DEWARPED_VIEWS];
+  NvBufSurfaceParams surfaceList[MAX_DEWARPED_SURFACES];
+  NvBufSurfTransformRect dstRect[MAX_DEWARPED_SURFACES];
+  NvBufSurfTransformRect srcRect[MAX_DEWARPED_SURFACES];
   gfloat xscale = 1.0;
   in_surf.gpuId = nvdewarper->gpu_id;
   in_surf.batchSize = 1;
@@ -811,7 +822,7 @@ gst_nvdewarper_generate_output (Gstnvdewarper * nvdewarper,
 
   for (it = nvdewarper->priv->vecDewarpSurface.begin ();
       it != nvdewarper->priv->vecDewarpSurface.end (); it++) {
-    if (i == nvdewarper->num_batch_buffers)
+    if (i == nvdewarper->num_batch_buffers || i == MAX_DEWARPED_SURFACES)
       break;
 
     dewarpParams = &(*it);
@@ -827,8 +838,11 @@ gst_nvdewarper_generate_output (Gstnvdewarper * nvdewarper,
 
     guint *src = (guint *) dewarpParams->surface;
 
-    surface_meta->type[i] = dewarpParams->projection_type;
-    surface_meta->index[i] = dewarpParams->surface_index;
+    // NvDewarperSurfaceMeta can only describe MAX_DEWARPED_VIEWS surfaces
+    if (i < MAX_DEWARPED_VIEWS) {
+      surface_meta->type[i] = dewarpParams->projection_type;
+      surface_meta->index[i] = dewarpParams->surface_index;
+    }
 
     // Create Dummy Input Surface
     {
@@ -912,7 +926,7 @@ gst_nvdewarper_generate_output (Gstnvdewarper * nvdewarper,
   }
   out_surface->numFilled = i;
 
-  surface_meta->num_filled_surfaces = i;
+  surface_meta->num_filled_surfaces = MIN (i, MAX_DEWARPED_VIEWS);
   surface_meta->source_id = nvdewarper->source_id;
 
   NvDsMeta *meta = NULL;
@@ -1226,7 +1240,7 @@ gst_nvdewarper_class_init (GstnvdewarperClass * klass)
   g_object_class_install_property (gobject_class, PROP_NUM_BATCH_BUFFERS,
       g_param_spec_uint ("num-batch-buffers", "Number of Surfaces per output "
           "Buffer", "Number of Surfaces per output Buffer",
-          0, MAX_BUFFERS, DEFAULT_NUM_DEWARPED_SURFACES,
+          0, MAX_DEWARPED_SURFACES, DEFAULT_NUM_DEWARPED_SURFACES,
           GParamFlags (G_PARAM_READWRITE | G_PARAM_STATIC_STRINGS |
               GST_PARAM_MUTABLE_READY)));
 
@@ -1242,7 +1256,7 @@ gst_nvdewarper_class_init (GstnvdewarperClass * klass)
 
   g_object_class_install_property (gobject_class, PROP_ACTIVE_SURFACE,
       g_param_spec_uint ("active-surface", "Select surface to update",
-          "Select surface to update", 0 , MAX_BUFFERS, 0,
+          "Select surface to update", 0 , MAX_DEWARPED_SURFACES - 1, 0,
           (GParamFlags) (GST_PARAM_MUTABLE_PLAYING | GST_PARAM_CONTROLLABLE | G_PARAM_READWRITE)));
 
   g_object_class_install_property (gobject_class, PROP_YAW,

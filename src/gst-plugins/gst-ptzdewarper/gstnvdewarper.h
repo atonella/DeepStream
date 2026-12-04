@@ -48,6 +48,14 @@ using namespace nvspot_csv;
 #define FOCAL_LENGTH_SIZE 2 /**< Focal length array size : two values for X & Y direction */
 #define ROTATION_MATRIX_SIZE 9  /**< Standard rotation matrix size */
 
+/**
+ * Maximum number of dewarped surfaces per output buffer supported by this plugin.
+ * Intentionally independent of MAX_DEWARPED_VIEWS (nvds_dewarper_meta.h): that
+ * macro defines the memory layout of NvDewarperSurfaceMeta, which is shared with
+ * prebuilt DeepStream libraries and must therefore stay at 4.
+ */
+#define MAX_DEWARPED_SURFACES 5
+
 G_BEGIN_DECLS
 
 /**
@@ -120,7 +128,7 @@ typedef struct _NvDewarperParams
 /** Data structure contaning dewarping parameters for all the output surfaces */
 typedef struct _NvDewarperPriv
 {
-  std::vector<NvDewarperParams> vecDewarpSurface; /**< Array of surface parameters of type "NvDewarperParams". Maximum 4. */
+  std::vector<NvDewarperParams> vecDewarpSurface; /**< Array of surface parameters of type "NvDewarperParams". Maximum MAX_DEWARPED_SURFACES. */
 } NvDewarperPriv;
 
 /**
@@ -180,10 +188,10 @@ struct _Gstnvdewarper
   guint spotCSVInit;                          /**< Boolean indicating whether the spot surface is initialized from CSV data */
   guint num_spot_views;                       /**< Number of spot views */
   guint num_aisle_views;                      /**< Number of aisle views */
-  guint spot_surf_index[MAX_DEWARPED_VIEWS];  /**< Array containing surface indices of spot surfaces */
-  guint aisle_surf_index[MAX_DEWARPED_VIEWS]; /**< Array containing surface indices of aisle surfaces */
-  guint surface_index[MAX_DEWARPED_VIEWS];    /**< Array of all surface indices */
-  guint surface_type[MAX_DEWARPED_VIEWS];     /**< Array of type of projection for each surface. Values from enum NvDsSurfaceType */
+  guint spot_surf_index[MAX_DEWARPED_SURFACES];  /**< Array containing surface indices of spot surfaces */
+  guint aisle_surf_index[MAX_DEWARPED_SURFACES]; /**< Array containing surface indices of aisle surfaces */
+  guint surface_index[MAX_DEWARPED_SURFACES];    /**< Array of all surface indices */
+  guint surface_type[MAX_DEWARPED_SURFACES];     /**< Array of type of projection for each surface. Values from enum NvDsSurfaceType */
 
   GstBuffer * out_gst_buf;                    /**< Pointer to the output buffer */
 

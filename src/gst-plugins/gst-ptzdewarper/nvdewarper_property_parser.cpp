@@ -77,8 +77,6 @@ inline bool CUDA_CHECK_ERR_(int e, int iLine, const char *szFile) {
 #define DEFAULT_GROUP_THRESHOLD 0
 #define DEFAULT_MIN_BOXES 1
 
-#define MAX_SURFACES 4
-
 gchar *
 get_absolute_file_path (gchar * cfg_file_path, gchar * file_path)
 {
@@ -366,7 +364,7 @@ nvdewarper_parse_props (Gstnvdewarper * nvdewarper, GKeyFile * key_file,
       nvdewarper->num_batch_buffers = g_key_file_get_integer (key_file, group,
           CONFIG_GROUP_DEWARPER_PROPERTY_NUM_BATCH_BUFFERS, &error);
       CHECK_INT_VALUE_LIMIT(CONFIG_GROUP_DEWARPER_PROPERTY_NUM_BATCH_BUFFERS,
-          nvdewarper->num_batch_buffers, MAX_SURFACES);
+          nvdewarper->num_batch_buffers, MAX_DEWARPED_SURFACES);
       CHECK_ERROR (error);
     } else {
       g_print ("%s: Unknown key '%s' for group [%s]\n", cfg_file_path, *key,
@@ -439,6 +437,10 @@ nvdewarper_parse_config_file (Gstnvdewarper * nvdewarper, gchar * cfg_file_path)
         }
         if ((gint) surface_index < 0) {
           PARSE_ERROR ("Invalid group [%s]. class-id should be >= 0", *group);
+        }
+        if (nvdewarper->priv->vecDewarpSurface.size () >= MAX_DEWARPED_SURFACES) {
+          PARSE_ERROR ("Invalid group [%s]. Max %d surfaces are supported",
+              *group, MAX_DEWARPED_SURFACES);
         }
 
         parse_err = !nvdewarper_parse_surface_attributes (nvdewarper, cfg_file,
