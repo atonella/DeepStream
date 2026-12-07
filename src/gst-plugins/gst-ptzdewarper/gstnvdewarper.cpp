@@ -1425,7 +1425,7 @@ gst_nvdewarper_set_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].yaw = g_value_get_float(value);
       else
-        g_print("Can't update yaw angle on surface #%u. This can happen if the surface is not instantiated yet.", nvdewarper->active_surface);
+        g_print("Can't update yaw angle on surface #%u. This can happen if the surface is not instantiated yet.\n", nvdewarper->active_surface);
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
     case PROP_PITCH:
@@ -1433,7 +1433,7 @@ gst_nvdewarper_set_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].pitch = g_value_get_float(value);
       else
-        g_print("Can't update pitch angle on surface #%u. This can happen if the surface is not instantiated yet.", nvdewarper->active_surface);
+        g_print("Can't update pitch angle on surface #%u. This can happen if the surface is not instantiated yet.\n", nvdewarper->active_surface);
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
     case PROP_ROLL:
@@ -1441,7 +1441,7 @@ gst_nvdewarper_set_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].roll = g_value_get_float(value);
       else
-        g_print("Can't update roll angle on surface #%u. This can happen if the surface is not instantiated yet.", nvdewarper->active_surface);
+        g_print("Can't update roll angle on surface #%u. This can happen if the surface is not instantiated yet.\n", nvdewarper->active_surface);
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
     case PROP_TOP_ANGLE:
@@ -1449,7 +1449,7 @@ gst_nvdewarper_set_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].top_angle = g_value_get_float(value);
       else
-        g_print("Can't update top angle on surface #%u. This can happen if the surface is not instantiated yet.", nvdewarper->active_surface);
+        g_print("Can't update top angle on surface #%u. This can happen if the surface is not instantiated yet.\n", nvdewarper->active_surface);
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
     case PROP_BOTTOM_ANGLE:
@@ -1457,7 +1457,7 @@ gst_nvdewarper_set_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].bottom_angle = g_value_get_float(value);
       else
-        g_print("Can't update bottom angle on surface #%u. This can happen if the surface is not instantiated yet.", nvdewarper->active_surface);
+        g_print("Can't update bottom angle on surface #%u. This can happen if the surface is not instantiated yet.\n", nvdewarper->active_surface);
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
     case PROP_DST_FOCAL_LENGTH:
@@ -1465,7 +1465,7 @@ gst_nvdewarper_set_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].dstFocalLength[0] = g_value_get_float(value); // TODO: add support for array with two floats (len=2)
       else
-        g_print("Can't update destination focal length on surface #%u. This can happen if the surface is not instantiated yet.", nvdewarper->active_surface);
+        g_print("Can't update destination focal length on surface #%u. This can happen if the surface is not instantiated yet.\n", nvdewarper->active_surface);
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
     default:
@@ -1516,7 +1516,7 @@ gst_nvdewarper_get_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         g_value_set_float(value, nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].yaw);
       else
-        GST_DEBUG_OBJECT(nvdewarper, "Can't read yaw angle on surface #%u. surface not instantiated yet.", nvdewarper->active_surface); // TODO: oder 0 returnen?
+        GST_DEBUG_OBJECT(nvdewarper, "Can't read yaw angle on surface #%u. surface not instantiated yet.\n", nvdewarper->active_surface); // TODO: oder 0 returnen?
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
     case PROP_PITCH:
@@ -1524,7 +1524,7 @@ gst_nvdewarper_get_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         g_value_set_float(value, nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].pitch);
       else
-        GST_DEBUG_OBJECT(nvdewarper, "Can't read pitch angle on surface #%u. surface not instantiated yet.", nvdewarper->active_surface);
+        GST_DEBUG_OBJECT(nvdewarper, "Can't read pitch angle on surface #%u. surface not instantiated yet.\n", nvdewarper->active_surface);
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
     case PROP_ROLL:
@@ -1532,7 +1532,7 @@ gst_nvdewarper_get_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         g_value_set_float(value, nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].roll);
       else
-        GST_DEBUG_OBJECT(nvdewarper, "Can't read roll angle on surface #%u. surface not instantiated yet.", nvdewarper->active_surface);
+        GST_DEBUG_OBJECT(nvdewarper, "Can't read roll angle on surface #%u. surface not instantiated yet.\n", nvdewarper->active_surface);
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
     case PROP_TOP_ANGLE:
@@ -1540,7 +1540,7 @@ gst_nvdewarper_get_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         g_value_set_float(value, nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].top_angle);
       else
-        GST_DEBUG_OBJECT(nvdewarper, "Can't read top angle on surface #%u. surface not instantiated yet.", nvdewarper->active_surface);
+        GST_DEBUG_OBJECT(nvdewarper, "Can't read top angle on surface #%u. surface not instantiated yet.\n", nvdewarper->active_surface);
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
     case PROP_BOTTOM_ANGLE:
@@ -1548,7 +1548,7 @@ gst_nvdewarper_get_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         g_value_set_float(value, nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].bottom_angle);
       else
-        GST_DEBUG_OBJECT(nvdewarper, "Can't read bottom angle on surface #%u. surface not instantiated yet.", nvdewarper->active_surface);
+        GST_DEBUG_OBJECT(nvdewarper, "Can't read bottom angle on surface #%u. surface not instantiated yet.\n", nvdewarper->active_surface);
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
     case PROP_DST_FOCAL_LENGTH:
@@ -1556,7 +1556,7 @@ gst_nvdewarper_get_property (GObject * object, guint prop_id,
       if (nvdewarper->active_surface < nvdewarper->priv->vecDewarpSurface.size())
         g_value_set_float(value, nvdewarper->priv->vecDewarpSurface[nvdewarper->active_surface].dstFocalLength[0]); // TODO: add support for array with two floats (len=2)
       else
-        GST_DEBUG_OBJECT(nvdewarper, "Can't read destination focal length on surface #%u. surface not instantiated yet.", nvdewarper->active_surface);
+        GST_DEBUG_OBJECT(nvdewarper, "Can't read destination focal length on surface #%u. surface not instantiated yet.\n", nvdewarper->active_surface);
       g_mutex_unlock(&nvdewarper->params_lock);
       break;
 
